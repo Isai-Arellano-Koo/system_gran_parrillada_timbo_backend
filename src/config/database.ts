@@ -318,13 +318,13 @@ export const connectDatabase = async () => {
     ON dishes (name, presentation)
   `);
 
-  const { relinkCartaCatalog } = await import("../helpers/relinkCartaCatalog.js");
-  await relinkCartaCatalog();
-
   const { ensureCostColumns, applyEstimatedPrices } = await import(
     "../helpers/applyEstimatedPrices.js"
   );
   await ensureCostColumns();
+
+  const { relinkCartaCatalog } = await import("../helpers/relinkCartaCatalog.js");
+  await relinkCartaCatalog();
   await applyEstimatedPrices();
 
   await sequelize.query(`
