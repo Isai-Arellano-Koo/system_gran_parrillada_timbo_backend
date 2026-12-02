@@ -19,6 +19,7 @@ import { defaultPriceUnit } from "../helpers/units";
 import {
   DEFAULT_MARKUP_KEY,
   DEFAULT_MARKUP_PERCENT,
+  ensureCostColumns,
 } from "../helpers/applyEstimatedPrices";
 
 const shouldReset =
@@ -28,7 +29,6 @@ const run = async () => {
   try {
     await sequelize.authenticate();
     await sequelize.sync({ force: shouldReset });
-    const { ensureCostColumns } = await import("../helpers/applyEstimatedPrices");
     await ensureCostColumns();
     if (shouldReset) {
       console.log("Base de datos vaciada y tablas recreadas.");
