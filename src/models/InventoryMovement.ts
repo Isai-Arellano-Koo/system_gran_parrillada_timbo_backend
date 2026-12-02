@@ -17,6 +17,7 @@ export class InventoryMovement extends Model<
   declare ingredient_id: ForeignKey<number>;
   declare type: InventoryMovementType;
   declare quantity: number;
+  declare unit_price: CreationOptional<number | null>;
   declare reason: CreationOptional<string | null>;
   declare order_id: CreationOptional<number | null>;
   declare user_id: ForeignKey<number>;
@@ -51,6 +52,10 @@ InventoryMovement.init(
     quantity: {
       type: DataTypes.DECIMAL(12, 3),
       allowNull: false,
+    },
+    unit_price: {
+      type: DataTypes.DECIMAL(12, 4),
+      allowNull: true,
     },
     reason: {
       type: DataTypes.STRING(255),

@@ -321,6 +321,12 @@ export const connectDatabase = async () => {
   const { relinkCartaCatalog } = await import("../helpers/relinkCartaCatalog.js");
   await relinkCartaCatalog();
 
+  const { ensureCostColumns, applyEstimatedPrices } = await import(
+    "../helpers/applyEstimatedPrices.js"
+  );
+  await ensureCostColumns();
+  await applyEstimatedPrices();
+
   await sequelize.query(`
     DO $$ BEGIN
       IF NOT EXISTS (

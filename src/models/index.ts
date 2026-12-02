@@ -1,5 +1,6 @@
 import { User } from "./User";
 import { Ingredient } from "./Ingredient";
+import { AppSetting } from "./AppSetting";
 import { Category } from "./Category";
 import { Dish } from "./Dish";
 import { RecipeItem } from "./RecipeItem";
@@ -239,6 +240,7 @@ LoginLock.belongsTo(User, { foreignKey: "user_id", as: "user" });
 
 export {
   User,
+  AppSetting,
   Ingredient,
   Category,
   Dish,

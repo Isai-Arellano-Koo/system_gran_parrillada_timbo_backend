@@ -8,6 +8,7 @@ import { INVENTORY_MOVEMENT_TYPES } from "../../types/enums";
 type StockEntryInput = {
   ingredient_id?: number;
   quantity?: number;
+  unit_price?: number | null;
   reason?: string;
 };
 
@@ -36,11 +37,20 @@ export const registerStockEntryController = async (
     ingredient.stock_current = current + quantity;
     await ingredient.save({ transaction: t });
 
+    const givenPrice = Number(data.unit_price);
+    const unitPrice =
+      Number.isFinite(givenPrice) && givenPrice > 0
+        ? givenPrice
+        : Number(ingredient.estimated_price) > 0
+          ? Number(ingredient.estimated_price)
+          : null;
+
     const movement = await InventoryMovement.create(
       {
         ingredient_id: ingredientId,
         type: "entrada",
         quantity,
+        unit_price: unitPrice,
         reason,
         user_id: userId,
         order_id: null,
@@ -141,7 +151,11 @@ export const listMovementsController = async (filters: {
   return InventoryMovement.findAll({
     where,
     include: [
-      { model: Ingredient, as: "ingredient", attributes: ["id", "name", "unit"] },
+      {
+        model: Ingredient,
+        as: "ingredient",
+        attributes: ["id", "name", "unit", "price_unit", "estimated_price"],
+      },
       { model: User, as: "user", attributes: ["id", "name", "email"] },
       {
         model: Order,

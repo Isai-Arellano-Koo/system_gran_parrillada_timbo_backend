@@ -14,6 +14,7 @@ import {
   User,
 } from "../../models";
 import {
+  listTablesController,
   mergeIntoGroup,
   splitWaiterJoinedTables,
   tableIdsInSameGroup,
@@ -593,7 +594,7 @@ export const joinTablesController = async (
   if (!fromId || !toId) throw new AppError("Elige dos mesas para unirlas");
   if (fromId === toId) throw new AppError("Arrastra una mesa sobre otra distinta");
 
-  const orderId = await sequelize.transaction(async (t) => {
+  await sequelize.transaction(async (t) => {
     const firstId = Math.min(fromId, toId);
     const secondId = Math.max(fromId, toId);
     const first = await Table.findByPk(firstId, {
@@ -617,37 +618,10 @@ export const joinTablesController = async (
     }
 
     await mergeIntoGroup([fromId, toId], userId, role, t);
-    const memberIds = await tableIdsInSameGroup(fromId, t);
-    const host =
-      first.number <= second.number ? first : second;
-    const groupedTables = await Table.findAll({
-      where: {
-        id: { [Op.in]: memberIds.length ? memberIds : [fromId, toId] },
-      },
-      attributes: ["number"],
-      transaction: t,
-    });
-    const order = await Order.create(
-      {
-        code: await generateTableOrderCode(
-          groupedTables.map((row) => row.number),
-          t
-        ),
-        modality: "mesa",
-        table_id: host.id,
-        waiter_id: userId,
-        status: "en_edicion",
-        total: 0,
-      },
-      { transaction: t }
-    );
-    for (const id of memberIds.length ? memberIds : [fromId, toId]) {
-      await linkTableToOrder(order.id, id, t);
-    }
-    return order.id;
   });
 
-  return finishOrder(orderId, ["tables"]);
+  publishLive("tables", "orders");
+  return listTablesController(role === "admin" ? "admin" : undefined, userId);
 };
 
 export const splitTableController = async (

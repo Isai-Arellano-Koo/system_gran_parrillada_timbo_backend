@@ -5,6 +5,9 @@ export type UserRole = (typeof USER_ROLES)[number];
 export const MEASUREMENT_UNITS = ["kg", "g", "lt", "ml", "unidad"] as const;
 export type MeasurementUnit = (typeof MEASUREMENT_UNITS)[number];
 
+export const PRICE_UNITS = ["kg", "lt", "unidad"] as const;
+export type PriceUnit = (typeof PRICE_UNITS)[number];
+
 export const ORDER_STATUSES = [
   "en_edicion",
   "confirmado",

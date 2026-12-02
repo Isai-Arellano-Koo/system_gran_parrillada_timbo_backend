@@ -670,12 +670,18 @@ describe("HU18 - Gestionar y unir mesas", () => {
     expect(messageOf(res)).toContain("administración");
   });
 
-  it("CP169 - Unir dos mesas libres abre un pedido que las incluye", async () => {
+  it("CP169 - Unir dos mesas libres las agrupa sin abrir pedido", async () => {
     const res = await request("POST", "/api/orders/join-tables", {
       token: tokens.mesero, body: { from_table_id: 18, to_table_id: 19 },
     });
     expect(res.status).toBe(200);
-    expect(res.data.tables.map((t: any) => t.number).sort((a: number, b: number) => a - b)).toEqual([18, 19]);
+    const list = Array.isArray(res.data) ? res.data : [];
+    const t18 = list.find((m: any) => m.number === 18);
+    const t19 = list.find((m: any) => m.number === 19);
+    expect(t18?.group_id).toBeTruthy();
+    expect(t18?.group_id).toBe(t19?.group_id);
+    expect(t18?.occupied).toBe(false);
+    expect(t19?.occupied).toBe(false);
   });
 
   it("CP170 - No se unen mesas si una tiene pedido abierto", async () => {
