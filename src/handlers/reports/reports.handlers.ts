@@ -4,8 +4,6 @@ import {
   getDishCostController,
   listDishCostsController,
   listReportStatsController,
-  updateDefaultMarkupController,
-  updateDishMarkupController,
 } from "../../controllers/reports/reports.controller";
 
 const handle = async (
@@ -33,18 +31,6 @@ export const listDishCostsHandler = (_req: Request, res: Response) =>
 
 export const getDishCostHandler = (req: Request, res: Response) =>
   handle(res, () => getDishCostController(Number(req.params.dishId)));
-
-export const updateDefaultMarkupHandler = (req: Request, res: Response) =>
-  handle(res, () => updateDefaultMarkupController(Number(req.body?.percent)));
-
-export const updateDishMarkupHandler = (req: Request, res: Response) => {
-  const raw = req.body?.percent;
-  const percent =
-    raw === null || raw === undefined || raw === "" ? null : Number(raw);
-  return handle(res, () =>
-    updateDishMarkupController(Number(req.params.dishId), percent)
-  );
-};
 
 export const listReportStatsHandler = (_req: Request, res: Response) =>
   handle(res, () => listReportStatsController());

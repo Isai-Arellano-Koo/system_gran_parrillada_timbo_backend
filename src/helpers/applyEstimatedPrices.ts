@@ -1,12 +1,9 @@
 import { QueryTypes } from "sequelize";
 import { sequelize } from "../config/database";
-import { AppSetting, Ingredient, InventoryMovement } from "../models";
+import { Ingredient, InventoryMovement } from "../models";
 import { ESTIMATED_PRICES } from "./estimatedPrices";
 import { defaultPriceUnit } from "./units";
 import type { MeasurementUnit } from "../types/enums";
-
-export const DEFAULT_MARKUP_KEY = "default_markup_percent";
-export const DEFAULT_MARKUP_PERCENT = 100;
 
 export const applyEstimatedPrices = async () => {
   const ingredients = await Ingredient.findAll();
@@ -51,23 +48,9 @@ export const applyEstimatedPrices = async () => {
     entry.unit_price = estimated;
     await entry.save();
   }
-
-  const existing = await AppSetting.findByPk(DEFAULT_MARKUP_KEY);
-  if (!existing) {
-    await AppSetting.create({
-      key: DEFAULT_MARKUP_KEY,
-      value: String(DEFAULT_MARKUP_PERCENT),
-    });
-  }
 };
 
 export const ensureCostColumns = async () => {
-  await sequelize.query(`
-    CREATE TABLE IF NOT EXISTS app_settings (
-      key VARCHAR(80) PRIMARY KEY,
-      value VARCHAR(255) NOT NULL
-    )
-  `);
   await sequelize.query(
     `ALTER TABLE ingredients ADD COLUMN IF NOT EXISTS estimated_price DECIMAL(12, 4) NOT NULL DEFAULT 0`
   );
@@ -76,9 +59,6 @@ export const ensureCostColumns = async () => {
   );
   await sequelize.query(
     `ALTER TABLE inventory_movements ADD COLUMN IF NOT EXISTS unit_price DECIMAL(12, 4)`
-  );
-  await sequelize.query(
-    `ALTER TABLE dishes ADD COLUMN IF NOT EXISTS markup_percent DECIMAL(8, 2)`
   );
 
   const missingPriceUnit = await sequelize.query<{ id: number; unit: string }>(

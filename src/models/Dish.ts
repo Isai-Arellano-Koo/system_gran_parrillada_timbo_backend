@@ -17,7 +17,6 @@ export class Dish extends Model<
   declare name: string;
   declare presentation: CreationOptional<string>;
   declare price: number;
-  declare markup_percent: CreationOptional<number | null>;
   declare description: CreationOptional<string | null>;
   declare is_active: CreationOptional<boolean>;
   declare category_disabled: CreationOptional<boolean>;
@@ -48,10 +47,6 @@ Dish.init(
     price: {
       type: DataTypes.DECIMAL(10, 2),
       allowNull: false,
-    },
-    markup_percent: {
-      type: DataTypes.DECIMAL(8, 2),
-      allowNull: true,
     },
     description: {
       type: DataTypes.TEXT,

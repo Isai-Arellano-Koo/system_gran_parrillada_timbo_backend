@@ -1,10 +1,6 @@
-import { AppSetting, Dish, Ingredient, InventoryMovement, RecipeItem } from "../models";
+import { Dish, Ingredient, InventoryMovement, RecipeItem } from "../models";
 import type { MeasurementUnit, PriceUnit } from "../types/enums";
 import { convertToPriceUnit, defaultPriceUnit } from "./units";
-import {
-  DEFAULT_MARKUP_KEY,
-  DEFAULT_MARKUP_PERCENT,
-} from "./applyEstimatedPrices";
 
 const round2 = (value: number) => Math.round(value * 100) / 100;
 const round4 = (value: number) => Math.round(value * 10000) / 10000;
@@ -42,38 +38,11 @@ export type DishCostSummary = {
   prep_cost: number;
   margin: number;
   margin_percent: number | null;
-  markup_percent: number;
-  markup_is_default: boolean;
-  suggested_price: number;
   recipe_incomplete: boolean;
 };
 
 export type DishCostDetail = DishCostSummary & {
   ingredients: RecipeCostLine[];
-};
-
-const parseMarkup = (value: string | null | undefined) => {
-  const amount = Number(value);
-  if (!Number.isFinite(amount) || amount < 0) return DEFAULT_MARKUP_PERCENT;
-  return amount;
-};
-
-export const getDefaultMarkupPercent = async () => {
-  const setting = await AppSetting.findByPk(DEFAULT_MARKUP_KEY);
-  return parseMarkup(setting?.value);
-};
-
-export const setDefaultMarkupPercent = async (percent: number) => {
-  if (!Number.isFinite(percent) || percent < 0) {
-    throw new Error("El porcentaje de incremento no es válido");
-  }
-  const [setting] = await AppSetting.findOrCreate({
-    where: { key: DEFAULT_MARKUP_KEY },
-    defaults: { key: DEFAULT_MARKUP_KEY, value: String(percent) },
-  });
-  setting.value = String(percent);
-  await setting.save();
-  return percent;
 };
 
 export const loadIngredientCosts = async () => {
@@ -135,15 +104,10 @@ export const loadIngredientCosts = async () => {
 const summarizeDish = (
   dish: Dish,
   prepCost: number,
-  defaultMarkup: number,
   recipeIncomplete: boolean
 ): DishCostSummary => {
   const sale = round2(Number(dish.price));
   const cost = round2(prepCost);
-  const markupRaw = dish.markup_percent;
-  const markupIsDefault = markupRaw == null;
-  const markup = markupIsDefault ? defaultMarkup : Number(markupRaw);
-  const suggested = round2(cost * (1 + markup / 100));
   const margin = round2(sale - cost);
   const marginPercent =
     cost > 0 ? round2((margin / cost) * 100) : null;
@@ -155,9 +119,6 @@ const summarizeDish = (
     prep_cost: cost,
     margin,
     margin_percent: marginPercent,
-    markup_percent: markup,
-    markup_is_default: markupIsDefault,
-    suggested_price: suggested,
     recipe_incomplete: recipeIncomplete,
   };
 };
@@ -224,7 +185,7 @@ const dishInclude = [
 ];
 
 export const listDishCosts = async (): Promise<DishCostSummary[]> => {
-  const [dishes, costs, defaultMarkup] = await Promise.all([
+  const [dishes, costs] = await Promise.all([
     Dish.findAll({
       include: dishInclude,
       order: [
@@ -233,12 +194,11 @@ export const listDishCosts = async (): Promise<DishCostSummary[]> => {
       ],
     }),
     loadIngredientCosts(),
-    getDefaultMarkupPercent(),
   ]);
 
   return dishes.map((dish) => {
     const { prepCost, recipeIncomplete } = recipeLinesForDish(dish, costs);
-    return summarizeDish(dish, prepCost, defaultMarkup, recipeIncomplete);
+    return summarizeDish(dish, prepCost, recipeIncomplete);
   });
 };
 
@@ -247,16 +207,13 @@ export const getDishCostDetail = async (
 ): Promise<DishCostDetail | null> => {
   const dish = await Dish.findByPk(dishId, { include: dishInclude });
   if (!dish) return null;
-  const [costs, defaultMarkup] = await Promise.all([
-    loadIngredientCosts(),
-    getDefaultMarkupPercent(),
-  ]);
+  const costs = await loadIngredientCosts();
   const { lines, prepCost, recipeIncomplete } = recipeLinesForDish(
     dish,
     costs
   );
   return {
-    ...summarizeDish(dish, prepCost, defaultMarkup, recipeIncomplete),
+    ...summarizeDish(dish, prepCost, recipeIncomplete),
     ingredients: lines,
   };
 };

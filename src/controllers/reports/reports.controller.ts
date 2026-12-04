@@ -7,59 +7,17 @@ import {
   OrderTable,
   Table,
 } from "../../models";
-import {
-  getDefaultMarkupPercent,
-  getDishCostDetail,
-  listDishCosts,
-  setDefaultMarkupPercent,
-} from "../../helpers/dishCost";
+import { getDishCostDetail, listDishCosts } from "../../helpers/dishCost";
 import { dishLabel } from "./reports.labels";
 
 export const listDishCostsController = async () => {
-  const [dishes, default_markup_percent] = await Promise.all([
-    listDishCosts(),
-    getDefaultMarkupPercent(),
-  ]);
-  return { default_markup_percent, dishes };
+  return { dishes: await listDishCosts() };
 };
 
 export const getDishCostController = async (dishId: number) => {
-  const [detail, default_markup_percent] = await Promise.all([
-    getDishCostDetail(dishId),
-    getDefaultMarkupPercent(),
-  ]);
+  const detail = await getDishCostDetail(dishId);
   if (!detail) throw new AppError("Plato no encontrado", 404);
-  return { default_markup_percent, dish: detail };
-};
-
-export const updateDefaultMarkupController = async (percent?: number) => {
-  const value = Number(percent);
-  if (!Number.isFinite(value) || value < 0) {
-    throw new AppError("El porcentaje de incremento debe ser 0 o más");
-  }
-  const default_markup_percent = await setDefaultMarkupPercent(value);
-  const dishes = await listDishCosts();
-  return { default_markup_percent, dishes };
-};
-
-export const updateDishMarkupController = async (
-  dishId: number,
-  percent: number | null | undefined
-) => {
-  const dish = await Dish.findByPk(dishId);
-  if (!dish) throw new AppError("Plato no encontrado", 404);
-
-  if (percent === null || percent === undefined) {
-    dish.markup_percent = null;
-  } else {
-    const value = Number(percent);
-    if (!Number.isFinite(value) || value < 0) {
-      throw new AppError("El porcentaje de incremento debe ser 0 o más");
-    }
-    dish.markup_percent = value;
-  }
-  await dish.save();
-  return getDishCostController(dishId);
+  return { dish: detail };
 };
 
 export const listReportStatsController = async () => {

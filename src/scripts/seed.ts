@@ -7,7 +7,6 @@ import {
   Ingredient,
   RecipeItem,
   InventoryMovement,
-  AppSetting,
 } from "../models";
 import { Op } from "sequelize";
 import { sequelize } from "../config/database";
@@ -16,11 +15,7 @@ import { CARTA_CATEGORIES, CARTA_DISHES } from "./cartaTimboSet2026";
 import { CARTA_INGREDIENTS, CARTA_RECIPES } from "./cartaRecipes";
 import { ESTIMATED_PRICES } from "../helpers/estimatedPrices";
 import { defaultPriceUnit } from "../helpers/units";
-import {
-  DEFAULT_MARKUP_KEY,
-  DEFAULT_MARKUP_PERCENT,
-  ensureCostColumns,
-} from "../helpers/applyEstimatedPrices";
+import { ensureCostColumns } from "../helpers/applyEstimatedPrices";
 
 const shouldReset =
   process.argv.includes("--reset") || process.env.RESET_DB === "true";
@@ -257,14 +252,6 @@ const run = async () => {
       recipesSet += 1;
     }
     console.log(`${recipesSet} recetas asignadas desde la carta.`);
-
-    const markup = await AppSetting.findByPk(DEFAULT_MARKUP_KEY);
-    if (!markup) {
-      await AppSetting.create({
-        key: DEFAULT_MARKUP_KEY,
-        value: String(DEFAULT_MARKUP_PERCENT),
-      });
-    }
 
     console.log("Seed completado.");
     process.exit(0);
