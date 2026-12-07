@@ -41,4 +41,11 @@ export const env = {
     apiKey: process.env.BREVO_API_KEY || "",
     sender: process.env.BREVO_SENDER || "",
   },
+  cloudinary: {
+    cloudName: process.env.CLOUDINARY_CLOUD_NAME || "",
+    apiKey: process.env.CLOUDINARY_API_KEY || "",
+    apiSecret: process.env.CLOUDINARY_API_SECRET || "",
+    // Carpeta exclusiva del restaurante en Cloudinary (se crea al subir)
+    folder: process.env.CLOUDINARY_FOLDER || "gran-parrillada-timbo/receipts",
+  },
 };

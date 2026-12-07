@@ -1,5 +1,7 @@
 import { User } from "./User";
 import { Ingredient } from "./Ingredient";
+import { PurchaseReceipt } from "./PurchaseReceipt";
+import { PurchaseReceiptItem } from "./PurchaseReceiptItem";
 import { Category } from "./Category";
 import { Dish } from "./Dish";
 import { RecipeItem } from "./RecipeItem";
@@ -183,6 +185,34 @@ Order.hasMany(InventoryMovement, {
 });
 InventoryMovement.belongsTo(Order, { foreignKey: "order_id", as: "order" });
 
+PurchaseReceipt.hasMany(PurchaseReceiptItem, {
+  foreignKey: "purchase_receipt_id",
+  as: "items",
+  onDelete: "CASCADE",
+});
+PurchaseReceiptItem.belongsTo(PurchaseReceipt, {
+  foreignKey: "purchase_receipt_id",
+  as: "receipt",
+});
+Ingredient.hasMany(PurchaseReceiptItem, {
+  foreignKey: "ingredient_id",
+  as: "purchase_items",
+});
+PurchaseReceiptItem.belongsTo(Ingredient, {
+  foreignKey: "ingredient_id",
+  as: "ingredient",
+});
+User.hasMany(PurchaseReceipt, { foreignKey: "user_id", as: "purchase_receipts" });
+PurchaseReceipt.belongsTo(User, { foreignKey: "user_id", as: "user" });
+PurchaseReceipt.hasMany(InventoryMovement, {
+  foreignKey: "purchase_receipt_id",
+  as: "movements",
+});
+InventoryMovement.belongsTo(PurchaseReceipt, {
+  foreignKey: "purchase_receipt_id",
+  as: "purchase_receipt",
+});
+
 User.hasMany(UserStatusChange, { foreignKey: "user_id", as: "status_changes" });
 UserStatusChange.belongsTo(User, { foreignKey: "user_id", as: "user" });
 User.hasMany(UserStatusChange, {
@@ -240,6 +270,8 @@ LoginLock.belongsTo(User, { foreignKey: "user_id", as: "user" });
 export {
   User,
   Ingredient,
+  PurchaseReceipt,
+  PurchaseReceiptItem,
   Category,
   Dish,
   RecipeItem,

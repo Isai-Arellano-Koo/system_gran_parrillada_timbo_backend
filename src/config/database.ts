@@ -323,6 +323,11 @@ export const connectDatabase = async () => {
   );
   await ensureCostColumns();
 
+  const { ensurePurchaseTables } = await import(
+    "../helpers/ensurePurchaseTables.js"
+  );
+  await ensurePurchaseTables();
+
   const { relinkCartaCatalog } = await import("../helpers/relinkCartaCatalog.js");
   await relinkCartaCatalog();
   await applyEstimatedPrices();

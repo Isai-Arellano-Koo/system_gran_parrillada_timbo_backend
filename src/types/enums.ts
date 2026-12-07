@@ -8,6 +8,9 @@ export type MeasurementUnit = (typeof MEASUREMENT_UNITS)[number];
 export const PRICE_UNITS = ["kg", "lt", "unidad"] as const;
 export type PriceUnit = (typeof PRICE_UNITS)[number];
 
+export const RECEIPT_TYPES = ["factura", "boleta"] as const;
+export type ReceiptType = (typeof RECEIPT_TYPES)[number];
+
 export const ORDER_STATUSES = [
   "en_edicion",
   "confirmado",
