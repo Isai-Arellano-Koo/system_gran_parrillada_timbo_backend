@@ -6,13 +6,13 @@
   },
   {
     "name": "Pulpa de maracuyá",
-    "price": 4.0,
+    "price": 4,
     "unit": "kg"
   },
   {
     "name": "Jugo de limón",
-    "price": 1.24,
-    "unit": "kg"
+    "price": 8,
+    "unit": "lt"
   },
   {
     "name": "Jarabe de goma",
@@ -37,7 +37,7 @@
   {
     "name": "Jugo de naranja",
     "price": 2.73,
-    "unit": "kg"
+    "unit": "lt"
   },
   {
     "name": "Granadina",
@@ -57,11 +57,11 @@
   {
     "name": "Jugo de piña",
     "price": 1.74,
-    "unit": "kg"
+    "unit": "lt"
   },
   {
     "name": "Amargo de Angostura",
-    "price": 440.0,
+    "price": 440,
     "unit": "lt"
   },
   {
@@ -77,7 +77,7 @@
   {
     "name": "Leche evaporada",
     "price": 9.27,
-    "unit": "kg"
+    "unit": "lt"
   },
   {
     "name": "Algarrobina",
@@ -87,7 +87,7 @@
   {
     "name": "Leche condensada",
     "price": 13.74,
-    "unit": "kg"
+    "unit": "lt"
   },
   {
     "name": "Huevo (clara o yema)",
@@ -161,12 +161,12 @@
   },
   {
     "name": "Agua",
-    "price": 0.0,
+    "price": 0.1,
     "unit": "lt"
   },
   {
     "name": "Agua o caldo",
-    "price": 0.0,
+    "price": 1.5,
     "unit": "lt"
   },
   {
@@ -206,17 +206,17 @@
   },
   {
     "name": "Asado de tira con hueso",
-    "price": 27.0,
+    "price": 27,
     "unit": "kg"
   },
   {
     "name": "Baby beef",
-    "price": 118.0,
+    "price": 118,
     "unit": "kg"
   },
   {
     "name": "Berros",
-    "price": 6.0,
+    "price": 6,
     "unit": "kg"
   },
   {
@@ -226,32 +226,32 @@
   },
   {
     "name": "Bife de chorizo",
-    "price": 81.0,
+    "price": 81,
     "unit": "kg"
   },
   {
     "name": "Bife de res",
-    "price": 81.0,
+    "price": 81,
     "unit": "kg"
   },
   {
     "name": "Caldo",
-    "price": 0.0,
+    "price": 2.5,
     "unit": "lt"
   },
   {
     "name": "Caldo de carne",
-    "price": 0.0,
+    "price": 3,
     "unit": "lt"
   },
   {
     "name": "Caldo de sancochado",
-    "price": 0.0,
+    "price": 2.5,
     "unit": "lt"
   },
   {
     "name": "Cebolla",
-    "price": 3.0,
+    "price": 3,
     "unit": "kg"
   },
   {
@@ -261,22 +261,22 @@
   },
   {
     "name": "Cebolla roja",
-    "price": 3.0,
+    "price": 3,
     "unit": "kg"
   },
   {
     "name": "Champiñones",
-    "price": 12.0,
+    "price": 12,
     "unit": "kg"
   },
   {
     "name": "Chinchulines",
-    "price": 12.0,
+    "price": 12,
     "unit": "kg"
   },
   {
     "name": "Chinchulines limpios",
-    "price": 12.0,
+    "price": 12,
     "unit": "kg"
   },
   {
@@ -291,7 +291,7 @@
   },
   {
     "name": "Chorizo",
-    "price": 25.0,
+    "price": 25,
     "unit": "kg"
   },
   {
@@ -306,27 +306,27 @@
   },
   {
     "name": "Comino",
-    "price": 25.0,
+    "price": 25,
     "unit": "kg"
   },
   {
     "name": "Corazón de res limpio",
-    "price": 15.0,
+    "price": 15,
     "unit": "kg"
   },
   {
     "name": "Corazón de res para anticucho",
-    "price": 15.0,
+    "price": 15,
     "unit": "kg"
   },
   {
     "name": "Crema de leche",
-    "price": 24.0,
+    "price": 24,
     "unit": "lt"
   },
   {
     "name": "Cuadril de lomo",
-    "price": 75.0,
+    "price": 75,
     "unit": "kg"
   },
   {
@@ -336,7 +336,7 @@
   },
   {
     "name": "Entraña",
-    "price": 130.0,
+    "price": 130,
     "unit": "kg"
   },
   {
@@ -396,13 +396,13 @@
   },
   {
     "name": "Limón",
-    "price": 2.5,
-    "unit": "kg"
+    "price": 8,
+    "unit": "lt"
   },
   {
     "name": "Limón para ensalada",
-    "price": 2.5,
-    "unit": "kg"
+    "price": 8,
+    "unit": "lt"
   },
   {
     "name": "Lomo de res",
@@ -426,17 +426,17 @@
   },
   {
     "name": "Mantequilla",
-    "price": 28.0,
+    "price": 28,
     "unit": "kg"
   },
   {
     "name": "Molleja de pollo",
-    "price": 10.0,
+    "price": 10,
     "unit": "kg"
   },
   {
     "name": "Mollejas de pollo limpias",
-    "price": 10.0,
+    "price": 10,
     "unit": "kg"
   },
   {
@@ -446,7 +446,7 @@
   },
   {
     "name": "Morcilla",
-    "price": 25.0,
+    "price": 25,
     "unit": "kg"
   },
   {
@@ -466,7 +466,7 @@
   },
   {
     "name": "Pan molido",
-    "price": 12.0,
+    "price": 12,
     "unit": "kg"
   },
   {
@@ -481,7 +481,7 @@
   },
   {
     "name": "Pasta de ají panca",
-    "price": 10.0,
+    "price": 10,
     "unit": "kg"
   },
   {
@@ -491,12 +491,12 @@
   },
   {
     "name": "Pimienta",
-    "price": 60.0,
+    "price": 60,
     "unit": "kg"
   },
   {
     "name": "Pimienta negra",
-    "price": 60.0,
+    "price": 60,
     "unit": "kg"
   },
   {
@@ -506,7 +506,7 @@
   },
   {
     "name": "Pimienta para tacu tacu",
-    "price": 60.0,
+    "price": 60,
     "unit": "kg"
   },
   {
@@ -571,27 +571,27 @@
   },
   {
     "name": "Riñón de res limpio",
-    "price": 18.0,
+    "price": 18,
     "unit": "kg"
   },
   {
     "name": "Sal",
-    "price": 2.0,
+    "price": 2,
     "unit": "kg"
   },
   {
     "name": "Sal para carnes",
-    "price": 2.0,
+    "price": 2,
     "unit": "kg"
   },
   {
     "name": "Sal para carnes y ensalada",
-    "price": 2.0,
+    "price": 2,
     "unit": "kg"
   },
   {
     "name": "Sal para ensalada",
-    "price": 2.0,
+    "price": 2,
     "unit": "kg"
   },
   {
@@ -601,12 +601,12 @@
   },
   {
     "name": "Sal para tacu tacu",
-    "price": 2.0,
+    "price": 2,
     "unit": "kg"
   },
   {
     "name": "Sillao",
-    "price": 13.0,
+    "price": 13,
     "unit": "lt"
   },
   {
@@ -621,7 +621,7 @@
   },
   {
     "name": "Vinagre",
-    "price": 6.0,
+    "price": 6,
     "unit": "lt"
   },
   {
@@ -638,5 +638,155 @@
     "name": "Zanahoria cocida",
     "price": 3.72,
     "unit": "kg"
+  },
+  {
+    "name": "Café molido",
+    "price": 45,
+    "unit": "kg"
+  },
+  {
+    "name": "Leche",
+    "price": 4.5,
+    "unit": "lt"
+  },
+  {
+    "name": "Azúcar",
+    "price": 3.5,
+    "unit": "kg"
+  },
+  {
+    "name": "Bolsa de infusión",
+    "price": 0.25,
+    "unit": "unidad"
+  },
+  {
+    "name": "Cerveza botella",
+    "price": 5.5,
+    "unit": "unidad"
+  },
+  {
+    "name": "Gaseosa 500 ml",
+    "price": 2.2,
+    "unit": "unidad"
+  },
+  {
+    "name": "Fruta para sangría",
+    "price": 4,
+    "unit": "kg"
+  },
+  {
+    "name": "Jarabe de azúcar",
+    "price": 6,
+    "unit": "lt"
+  },
+  {
+    "name": "Maíz morado / chicha base",
+    "price": 3.5,
+    "unit": "kg"
+  },
+  {
+    "name": "Helado",
+    "price": 12,
+    "unit": "kg"
+  },
+  {
+    "name": "Postre tres leches",
+    "price": 6,
+    "unit": "unidad"
+  },
+  {
+    "name": "Postre cheesecake de sauco",
+    "price": 7,
+    "unit": "unidad"
+  },
+  {
+    "name": "Postre dulce de lúcuma",
+    "price": 5.8,
+    "unit": "unidad"
+  },
+  {
+    "name": "Postre sublime de chocolate",
+    "price": 6.5,
+    "unit": "unidad"
+  },
+  {
+    "name": "Postre suspiro limeño",
+    "price": 6,
+    "unit": "unidad"
+  },
+  {
+    "name": "Panqueque simple comprado",
+    "price": 8,
+    "unit": "unidad"
+  },
+  {
+    "name": "Panqueque especial comprado",
+    "price": 12,
+    "unit": "unidad"
+  },
+  {
+    "name": "Bola de helado",
+    "price": 2.5,
+    "unit": "unidad"
+  },
+  {
+    "name": "Vermouth tinto",
+    "price": 28,
+    "unit": "lt"
+  },
+  {
+    "name": "Triple sec",
+    "price": 35,
+    "unit": "lt"
+  },
+  {
+    "name": "Vino Fon de Cave Malbec",
+    "price": 32,
+    "unit": "unidad"
+  },
+  {
+    "name": "Vino Tacama Gran Tinto Malbec",
+    "price": 32,
+    "unit": "unidad"
+  },
+  {
+    "name": "Vino Tacama Rosé Semi Seco",
+    "price": 28,
+    "unit": "unidad"
+  },
+  {
+    "name": "Vino Tacama Selección Especial",
+    "price": 48,
+    "unit": "unidad"
+  },
+  {
+    "name": "Vino Rutini Encuentro Malbec",
+    "price": 85,
+    "unit": "unidad"
+  },
+  {
+    "name": "Vino Navarro Colección Privada Malbec",
+    "price": 60,
+    "unit": "unidad"
+  },
+  {
+    "name": "Vino Trivento Reserva Malbec",
+    "price": 48,
+    "unit": "unidad"
+  },
+  {
+    "name": "Vino Montes Classic Merlot",
+    "price": 60,
+    "unit": "unidad"
+  },
+  {
+    "name": "Vino Montes Classic Malbec",
+    "price": 60,
+    "unit": "unidad"
+  },
+  {
+    "name": "Vino Errazuriz Estate Cabernet Sauvignon",
+    "price": 48,
+    "unit": "unidad"
   }
 ]
