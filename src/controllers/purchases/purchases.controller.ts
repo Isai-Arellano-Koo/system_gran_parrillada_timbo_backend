@@ -99,20 +99,13 @@ export const createPurchaseController = async (
   const supplier = data.supplier_name?.trim() || "";
   if (!supplier) throw new AppError("El proveedor es obligatorio");
   const documentNumber = data.document_number?.trim().toUpperCase() || "";
-  if (!documentNumber) {
-    throw new AppError("El número o serie del comprobante es obligatorio");
-  }
   const issuedAt = data.issued_at?.trim() || "";
   if (!/^\d{4}-\d{2}-\d{2}$/.test(issuedAt)) {
     throw new AppError("La fecha de emisión no es válida");
   }
 
   const ruc = data.ruc?.replace(/\D/g, "") || "";
-  if (type === "factura") {
-    if (ruc.length !== 11) {
-      throw new AppError("La factura requiere un RUC de 11 dígitos");
-    }
-  } else if (ruc && ruc.length !== 11) {
+  if (ruc && ruc.length !== 11) {
     throw new AppError("El RUC debe tener 11 dígitos");
   }
 
@@ -121,22 +114,26 @@ export const createPurchaseController = async (
     throw new AppError("Debe agregar al menos un ingrediente");
   }
 
-  const duplicate = await PurchaseReceipt.findOne({
-    where: {
-      type,
-      document_number: documentNumber,
-      [Op.and]: [
-        ruc
-          ? { ruc }
-          : {
-              ruc: { [Op.or]: [null, ""] },
-              supplier_name: { [Op.iLike]: supplier },
-            },
-      ],
-    },
-  });
-  if (duplicate) {
-    throw new AppError("Ya existe un comprobante con esos datos");
+  // Serie y RUC son opcionales (la foto del comprobante basta).
+  // Solo bloqueamos duplicados cuando sí hay número de documento.
+  if (documentNumber) {
+    const duplicate = await PurchaseReceipt.findOne({
+      where: {
+        type,
+        document_number: documentNumber,
+        [Op.and]: [
+          ruc
+            ? { ruc }
+            : {
+                ruc: { [Op.or]: [null, ""] },
+                supplier_name: { [Op.iLike]: supplier },
+              },
+        ],
+      },
+    });
+    if (duplicate) {
+      throw new AppError("Ya existe un comprobante con esos datos");
+    }
   }
 
   let imagePath: string | null = null;
@@ -151,7 +148,7 @@ export const createPurchaseController = async (
           type,
           supplier_name: supplier,
           ruc: ruc || null,
-          document_number: documentNumber,
+          document_number: documentNumber || null,
           issued_at: issuedAt,
           total: 0,
           image_path: imagePath,
@@ -162,7 +159,9 @@ export const createPurchaseController = async (
 
       const seen = new Set<number>();
       let total = 0;
-      const reason = `Compra ${type} ${documentNumber}`;
+      const reason = documentNumber
+        ? `Compra ${type} ${documentNumber}`
+        : `Compra ${type} ${supplier}`;
 
       for (const raw of items) {
         const ingredientId = Number(raw.ingredient_id);

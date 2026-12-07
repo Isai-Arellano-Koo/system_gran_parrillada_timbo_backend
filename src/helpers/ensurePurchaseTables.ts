@@ -7,7 +7,7 @@ export const ensurePurchaseTables = async () => {
       type VARCHAR(20) NOT NULL,
       supplier_name VARCHAR(160) NOT NULL,
       ruc VARCHAR(11),
-      document_number VARCHAR(40) NOT NULL,
+      document_number VARCHAR(40),
       issued_at DATE NOT NULL,
       total DECIMAL(12, 2) NOT NULL DEFAULT 0,
       image_path VARCHAR(512),
@@ -36,6 +36,10 @@ export const ensurePurchaseTables = async () => {
   await sequelize.query(
     `ALTER TABLE inventory_movements ADD COLUMN IF NOT EXISTS purchase_receipt_id INTEGER`
   );
+  await sequelize.query(
+    `ALTER TABLE purchase_receipts ALTER COLUMN document_number DROP NOT NULL`
+  ).catch(() => undefined);
+  await sequelize.query(`DROP INDEX IF EXISTS purchase_receipts_unique`);
   await sequelize.query(`
     CREATE UNIQUE INDEX IF NOT EXISTS purchase_receipts_unique
     ON purchase_receipts (
@@ -44,5 +48,6 @@ export const ensurePurchaseTables = async () => {
       COALESCE(ruc, ''),
       lower(supplier_name)
     )
+    WHERE document_number IS NOT NULL AND btrim(document_number) <> ''
   `);
 };

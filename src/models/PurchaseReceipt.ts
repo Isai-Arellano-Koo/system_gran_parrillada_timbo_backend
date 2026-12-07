@@ -17,7 +17,7 @@ export class PurchaseReceipt extends Model<
   declare type: ReceiptType;
   declare supplier_name: string;
   declare ruc: CreationOptional<string | null>;
-  declare document_number: string;
+  declare document_number: CreationOptional<string | null>;
   declare issued_at: string;
   declare total: CreationOptional<number>;
   declare image_path: CreationOptional<string | null>;
@@ -47,7 +47,7 @@ PurchaseReceipt.init(
     },
     document_number: {
       type: DataTypes.STRING(40),
-      allowNull: false,
+      allowNull: true,
     },
     issued_at: {
       type: DataTypes.DATEONLY,
