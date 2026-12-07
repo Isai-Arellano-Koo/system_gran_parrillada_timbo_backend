@@ -164,7 +164,7 @@ export const listMovementsController = async (filters: {
     where.created_at = createdAt;
   }
 
-  return InventoryMovement.findAll({
+  const rows = await InventoryMovement.findAll({
     where,
     include: [
       {
@@ -182,10 +182,33 @@ export const listMovementsController = async (filters: {
       {
         model: PurchaseReceipt,
         as: "purchase_receipt",
-        attributes: ["id", "type", "document_number", "supplier_name"],
+        attributes: [
+          "id",
+          "type",
+          "document_number",
+          "supplier_name",
+          "ruc",
+          "issued_at",
+          "total",
+          "image_path",
+        ],
       },
     ],
     order: [["created_at", "DESC"]],
+  });
+
+  return rows.map((row) => {
+    const json = row.toJSON() as Record<string, unknown> & {
+      purchase_receipt?: Record<string, unknown> & { image_path?: string | null };
+    };
+    if (json.purchase_receipt) {
+      const { image_path, ...receipt } = json.purchase_receipt;
+      json.purchase_receipt = {
+        ...receipt,
+        has_image: Boolean(image_path),
+      };
+    }
+    return json;
   });
 };
 
