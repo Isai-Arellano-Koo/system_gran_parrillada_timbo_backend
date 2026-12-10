@@ -29,11 +29,13 @@ Hoy el restaurante registra los pedidos en un sistema digital y las áreas recib
 - **Usuarios y accesos:** registro de colaboradores con rol, confirmación de correo, inicio de sesión con correo o usuario, bloqueo temporal por intentos fallidos y recuperación de contraseña.
 - **Carta:** categorías, platos con precio y recetas (ingredientes y cantidades por plato).
 - **Inventario:** stock inicial y entradas, ajustes, historial de movimientos con filtros, alertas de stock mínimo y revisión de mermas.
+- **Compras:** registro de comprobantes de proveedores (factura o boleta) con su fotografía, que a la vez dan entrada de stock a los ingredientes comprados.
+- **Costos y reportes:** costo de preparación y ganancia por plato, y estadísticas de ventas por día, hora, modalidad y plato.
 - **Pedidos:** tres modalidades de atención (**mesa**, **delivery** y **para llevar**), con validación de stock, confirmación, platos extra, pago, cierre, cancelación y devolución de platos.
 - **Mesas:** habilitar o inhabilitar mesas con motivo, agrupar mesas sin abrir pedidos y unir o separar mesas con pedido.
 - **Cocina:** comandas con el estado de la comanda y de cada plato, con el nombre del mesero y la fecha y hora del pedido.
 - **Notificaciones y tiempo real:** aviso al mesero cuando un plato queda listo y actualización automática de las pantallas sin recargar.
-- **Reportes de consulta:** historial de pedidos, historial de cambios de estado de usuarios, platos y mesas, y platos vendidos por rango de fechas.
+- **Consultas:** historial de pedidos, historial de cambios de estado de usuarios, platos y mesas, y platos vendidos por rango de fechas.
 
 ## Alcance por sprint
 
@@ -41,7 +43,7 @@ Hoy el restaurante registra los pedidos en un sistema digital y las áreas recib
 |---|---|---|
 | Sprint 1 | HU16, HU01, HU02, HU03 | Registro de usuarios por rol, inicio de sesión, ingredientes, stock inicial y entradas |
 | Sprint 2 | Historias del Sprint Backlog entre HU04 y HU15, y mejoras aprobadas | Carta (platos, categorías y recetas), flujo completo del pedido, cancelaciones, movimientos y alertas de stock; control de intentos fallidos de login, motivo de cambio de estado de usuarios e ingredientes sin modificar stock |
-| Mejoras posteriores | Funcionalidades adicionales al backlog inicial | Delivery y pedidos para llevar, unir y separar mesas, habilitar mesas, notificaciones y tiempo real, historial y platos vendidos, gestión de mermas y devoluciones |
+| Mejoras posteriores | Funcionalidades adicionales al backlog inicial | Delivery y pedidos para llevar, unir y separar mesas, habilitar mesas, notificaciones y tiempo real, historial y platos vendidos, gestión de mermas y devoluciones, compras con comprobante fotográfico, costos de platos y reportes de ventas |
 
 Qué historias entraron en cada sprint y su estado de validación se registran en el tablero de Trello. A continuación, dónde vive cada historia en el código.
 
@@ -65,7 +67,7 @@ Qué historias entraron en cada sprint y su estado de validación se registran e
 | HU13 | Cancelar pedidos y gestionar stock o merma | `POST /api/orders/:orderId/cancel`, `POST /api/orders/:orderId/details/:detailId/return` y revisión de mermas |
 | HU14 | Consultar movimientos de inventario | `GET /api/inventory/movements` |
 | HU15 | Alertar por stock mínimo | `GET /api/inventory/alerts` |
-| HU17 | Registrar ajustes de inventario | `POST /api/inventory/adjustments` |
+| HU17 | Registrar ajustes de inventario y comprobantes | `POST /api/inventory/adjustments`, `/api/purchases` (comprobantes con fotografía) |
 
 ## Tecnologías
 
@@ -78,6 +80,7 @@ Qué historias entraron en cada sprint y su estado de validación se registran e
 | Contraseñas | Hash con `bcrypt` (12 rondas de sal) |
 | Correo de verificación | API HTTPS de Brevo |
 | Tiempo real | Server-Sent Events (SSE), sin dependencias adicionales |
+| Fotos de comprobantes | Cloudinary (si no está configurado, se guardan en disco local) |
 | Registro de peticiones | morgan |
 | Pruebas | Vitest |
 | Desarrollo | tsx + nodemon |
@@ -88,6 +91,7 @@ Qué historias entraron en cada sprint y su estado de validación se registran e
 - Node.js 20.19 o superior (se recomienda la versión LTS)
 - PostgreSQL local, o la base de datos de Railway
 - Cuenta de Brevo con remitente verificado (solo para el envío del código por correo)
+- Cuenta de Cloudinary (solo para guardar las fotos de los comprobantes en la nube)
 
 ## Instalación y ejecución local
 
@@ -139,8 +143,12 @@ En Windows, si `cp` no funciona en tu terminal, usa `copy .env.example .env`.
 | `CORS_ORIGIN` | Origen permitido (URL del frontend) | `http://localhost:5173` |
 | `BREVO_API_KEY` | Clave de la API de Brevo | vacío |
 | `BREVO_SENDER` | Remitente verificado en Brevo | vacío |
+| `CLOUDINARY_CLOUD_NAME` | Nombre de la cuenta de Cloudinary donde se guardan las fotos de los comprobantes | vacío |
+| `CLOUDINARY_API_KEY` | Clave de la API de Cloudinary | vacío |
+| `CLOUDINARY_API_SECRET` | Secreto de la API de Cloudinary | vacío |
+| `CLOUDINARY_FOLDER` | Carpeta de Cloudinary para los comprobantes | `gran-parrillada-timbo/receipts` |
 
-El archivo `.env` está en `.gitignore` y nunca debe subirse al repositorio.
+Si faltan las tres variables `CLOUDINARY_*`, las fotos de los comprobantes se guardan en la carpeta local `uploads/receipts` (solo sirve para desarrollo). El archivo `.env` está en `.gitignore` y nunca debe subirse al repositorio.
 
 ## Scripts
 
@@ -152,7 +160,7 @@ El archivo `.env` está en `.gitignore` y nunca debe subirse al repositorio.
 | `npm run db:sync` | Sincroniza los modelos con la base de datos |
 | `npm run db:seed` | Crea usuarios de prueba, 30 mesas, categorías y la carta (platos, ingredientes y recetas) |
 | `npm run db:reset` | Vacía la base de datos y vuelve a cargar la semilla. **Borra datos: no usar en Railway con información real** |
-| `npm test` | Ejecuta las pruebas con Vitest |
+| `npm test` | Ejecuta las pruebas con Vitest, un archivo a la vez porque comparten la base de datos de prueba |
 
 ## Usuarios de prueba (solo desarrollo)
 
@@ -220,12 +228,29 @@ La lectura la hace cualquier usuario autenticado; crear o modificar es solo del 
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| POST | `/api/inventory/entries` | Registra stock inicial o entrada |
+| POST | `/api/inventory/entries` | Registra stock inicial o entrada (puede quedar vinculada a un comprobante de compra) |
 | POST | `/api/inventory/adjustments` | Registra un ajuste |
-| GET | `/api/inventory/movements` | Lista movimientos; filtros por `ingredient_id`, `type`, `user_id`, `from` y `to` |
+| GET | `/api/inventory/movements` | Lista movimientos, con el comprobante asociado si lo tienen; filtros por `ingredient_id`, `type`, `user_id`, `from` y `to` |
 | POST | `/api/inventory/movements/:id/review` | Revisa una merma pendiente: `recuperar` (el stock vuelve) o `descartar` |
 | DELETE | `/api/inventory/movements/:id` | Siempre se rechaza: los movimientos no se borran |
 | GET | `/api/inventory/alerts` | Ingredientes en stock mínimo |
+
+### Compras y comprobantes (solo `admin`)
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/api/purchases` | Lista los comprobantes de compra |
+| POST | `/api/purchases` | Registra un comprobante (factura o boleta) con sus ingredientes, precios y fotografía opcional; da entrada de stock a cada ingrediente |
+| GET | `/api/purchases/:id` | Detalle del comprobante con sus ingredientes |
+| GET | `/api/purchases/:id/image` | Descarga la fotografía del comprobante (con sesión de administrador) |
+
+### Costos y reportes (solo `admin`)
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/api/reports/costs` | Costo de preparación, precio, ganancia y relación costo/precio de cada plato |
+| GET | `/api/reports/costs/:dishId` | Costo detallado de un plato por ingrediente |
+| GET | `/api/reports/stats` | Estadísticas de ventas: ventas, costo y ganancia estimada, margen, ventas de los últimos 14 días, por hora, por modalidad, por categoría y por plato |
 
 ### Mesas
 
@@ -287,6 +312,7 @@ La lectura la hace cualquier usuario autenticado; crear o modificar es solo del 
 - El pago solo se registra en un pedido confirmado. Al cerrar el pedido, la mesa se libera.
 - Para unir mesas hay que elegir dos mesas distintas, y solo un mesero o administrador puede hacerlo.
 - Habilitar o inhabilitar una mesa exige un motivo y queda en un historial.
+- Al cerrar un pedido, las mesas que estaban unidas se separan.
 - El código del pedido identifica la modalidad, la mesa, la fecha y un correlativo del día. Ejemplos: `MES-04-191126-01` (mesa), `DEL-191126-01` (delivery) y `LLE-191126-01` (para llevar).
 
 **Inventario**
@@ -295,6 +321,19 @@ La lectura la hace cualquier usuario autenticado; crear o modificar es solo del 
 - La devolución de un plato exige indicar si no le gustó o si salió con defecto, y solo se registra una devolución por plato. Esa merma queda **pendiente** hasta que el administrador la revise: puede **recuperarla** (el stock vuelve) o **descartarla**, y una merma ya revisada no se revisa de nuevo.
 - Los movimientos de inventario no se pueden borrar; las correcciones se hacen con una entrada o un ajuste.
 - Las consultas por fecha validan el formato y que la fecha inicial no sea mayor que la final.
+
+**Compras y comprobantes**
+- El comprobante es de tipo `factura` o `boleta`, y exige proveedor y una fecha de emisión válida.
+- La serie y el RUC son opcionales (la foto del comprobante basta); si se escribe el RUC, debe tener 11 dígitos.
+- Debe incluir al menos un ingrediente, sin repetirlo, con cantidades y precios unitarios mayores que cero. El precio se expresa por `kg`, `lt` o `unidad`.
+- Si se indica el número de documento, no se admite registrar dos veces el mismo comprobante.
+- La fotografía debe ser JPEG, PNG o WebP y pesar como máximo 5 MB. Se guarda en Cloudinary y, si no está configurado, en disco local.
+- Al registrar el comprobante, cada ingrediente recibe su entrada de stock y el movimiento queda vinculado al comprobante.
+
+**Costos y reportes**
+- Cada ingrediente tiene un precio referencial por unidad de precio. El costo de preparación de un plato es la suma de lo que consumen sus ingredientes según su receta.
+- La ganancia es la venta menos el costo, y el margen se calcula sobre el costo. Los platos con costo alto o con costo mayor al precio se marcan para su revisión.
+- Las estadísticas usan la hora de Lima y solo cuentan pedidos con costo calculable.
 
 **Cocina y notificaciones**
 - Solo cocina (y el administrador) cambia el estado de la comanda y de cada plato.
@@ -310,6 +349,8 @@ La lectura la hace cualquier usuario autenticado; crear o modificar es solo del 
 | Estado de la comanda y de cada plato | `pendiente`, `en_preparacion`, `listo`, `entregado` |
 | Tipos de movimiento de inventario | `entrada`, `salida_venta`, `devolucion`, `ajuste`, `merma` |
 | Revisión de una merma | `pendiente`, `recuperada`, `descartada` |
+| Tipos de comprobante | `factura`, `boleta` |
+| Unidades de precio | `kg`, `lt`, `unidad` |
 
 ## Modelo de datos
 
@@ -319,7 +360,7 @@ La lectura la hace cualquier usuario autenticado; crear o modificar es solo del 
 | `email_verifications` | Códigos de confirmación de correo (guardados como hash, con vencimiento y uso) |
 | `login_attempts` / `login_locks` | Intentos fallidos de inicio de sesión y bloqueos temporales |
 | `user_status_changes` | Historial de activaciones y desactivaciones de usuarios, con su motivo |
-| `ingredients` | Insumos: unidad, stock actual, stock mínimo, estado |
+| `ingredients` | Insumos: unidad, stock actual, stock mínimo, precio referencial con su unidad de precio y estado |
 | `categories` | Categorías de la carta; al quitarlas se inhabilitan sus platos |
 | `dishes` | Platos del menú: categoría, presentación, precio, descripción, estado |
 | `dish_status_changes` | Historial de activaciones y desactivaciones de platos |
@@ -333,7 +374,9 @@ La lectura la hace cualquier usuario autenticado; crear o modificar es solo del 
 | `order_cancellations` | Cancelaciones: estado previo, acción sobre el stock, motivo y responsable |
 | `kitchen_tickets` | Comandas: estado, quién y cuándo lo cambió |
 | `waiter_notifications` | Avisos al mesero de platos o comandas listas, con la hora en que se atendieron |
-| `inventory_movements` | Historial de movimientos: ingrediente, tipo, cantidad, motivo, pedido, usuario y revisión de merma |
+| `inventory_movements` | Historial de movimientos: ingrediente, tipo, cantidad, motivo, pedido, comprobante, usuario y revisión de merma |
+| `purchase_receipts` | Comprobantes de compra: tipo, proveedor, RUC, número de documento, fecha de emisión, total, ruta de la fotografía y usuario que lo registró |
+| `purchase_receipt_items` | Ingredientes de cada comprobante: cantidad, unidad, unidad de precio, precio unitario y total de la línea |
 
 ```mermaid
 erDiagram
@@ -355,6 +398,10 @@ erDiagram
     users ||--o{ waiter_notifications : "recibe (mesero)"
     users ||--o{ kitchen_tickets : "actualiza"
     ingredients ||--o{ inventory_movements : "registra"
+    purchase_receipts ||--o{ purchase_receipt_items : "detalla"
+    ingredients ||--o{ purchase_receipt_items : "se compra en"
+    purchase_receipts ||--o{ inventory_movements : "origina entradas"
+    users ||--o{ purchase_receipts : "registra"
     users ||--o{ inventory_movements : "realiza"
     orders ||--o{ inventory_movements : "origina"
     users ||--o{ user_status_changes : "historial"
@@ -374,18 +421,19 @@ El backend mantiene un canal **SSE** (`GET /api/live`). Cada vez que cambia algo
 src/
 ├── config/        # Entorno y conexión a la base de datos
 ├── routes/        # Definición de rutas por módulo (auth, users, catalog, inventory,
-│                  #   orders, kitchen, notifications, live, health)
+│                  #   orders, kitchen, notifications, live, purchases, reports, health)
 ├── controllers/   # Controladores por módulo
 ├── handlers/      # Lógica de cada endpoint
 ├── middlewares/   # Autenticación, roles y manejo de errores
 ├── models/        # Modelos de Sequelize
-├── helpers/       # Hash de contraseñas, tokens, bloqueo de login y correo
+├── helpers/       # Hash de contraseñas, tokens, bloqueo de login, correo y fotos de comprobantes
 ├── live/          # Canal SSE para actualizaciones en tiempo real
 ├── scripts/       # syncDb, seed, carta y recetas
 ├── types/         # Enumeraciones y tipos
 ├── app.ts         # Configuración de Express
 └── index.ts       # Arranque del servidor
-test/              # Pruebas (api.test.ts, sprint2.test.ts, mail.test.ts)
+uploads/           # Fotos de comprobantes en desarrollo, solo si Cloudinary no está configurado
+test/              # Pruebas (api.test.ts, sprint2.test.ts, sprint3.test.ts, mail.test.ts)
 ```
 
 ## Seguridad
@@ -397,6 +445,9 @@ test/              # Pruebas (api.test.ts, sprint2.test.ts, mail.test.ts)
 - Cada cambio de estado de un usuario, de un plato o de una mesa queda registrado en un historial, con su motivo.
 - Un administrador no puede cambiar su propio rol ni desactivarse.
 - El canal en tiempo real exige sesión iniciada, y cada mesero solo atiende sus propias notificaciones.
+- Compras, comprobantes y reportes solo los consulta el administrador, y las fotos se descargan con sesión, no por un enlace público.
+- Las fotografías se validan por tipo (JPEG, PNG o WebP) y por tamaño (5 MB máximo) antes de guardarse.
+- Las claves de Cloudinary y de Brevo van solo en variables de entorno.
 - CORS limitado al origen configurado en `CORS_ORIGIN`.
 
 ## Pruebas
@@ -405,14 +456,16 @@ test/              # Pruebas (api.test.ts, sprint2.test.ts, mail.test.ts)
 npm test
 ```
 
-Incluye pruebas de API (casos CP01 a CP114): login con correo y usuario, bloqueo por intentos fallidos, registro y permisos por rol, validación de ingredientes y de stock, entradas, movimientos y alertas, y confirmación de correo. El archivo `sprint2.test.ts` reúne las pruebas del Sprint 2 (carta, recetas, flujo de pedidos, comandas, cancelaciones e inventario). También hay pruebas del envío de correo con Brevo.
+Incluye pruebas de API (casos CP01 a CP232): login con correo y usuario, bloqueo por intentos fallidos, registro y permisos por rol, validación de ingredientes y de stock, entradas, movimientos y alertas, y confirmación de correo. El archivo `sprint2.test.ts` reúne las pruebas del Sprint 2 (carta, recetas, flujo de pedidos, comandas, cancelaciones e inventario) y `sprint3.test.ts` las de las mejoras posteriores (más de 100 pruebas). También hay pruebas del envío de correo con Brevo.
+
+Las pruebas se ejecutan **un archivo a la vez** (`--fileParallelism=false`) porque comparten la misma base de datos de prueba.
 
 Las pruebas de API **necesitan una base de datos separada**: defina `TEST_DATABASE_URL` en un archivo `.env.test` (no se sube al repositorio). Si apunta a la misma base que `DATABASE_URL`, las pruebas se detienen para proteger los datos reales.
 
 ## Despliegue en Railway
 
 1. Crear el servicio desde el repositorio de GitHub y agregar una base de datos PostgreSQL.
-2. Configurar las variables de entorno en el panel de Railway (`DATABASE_URL`, `JWT_SECRET`, `CORS_ORIGIN` con la URL del frontend, `BREVO_API_KEY`, `BREVO_SENDER`).
+2. Configurar las variables de entorno en el panel de Railway (`DATABASE_URL`, `JWT_SECRET`, `CORS_ORIGIN` con la URL del frontend, `BREVO_API_KEY`, `BREVO_SENDER` y las cuatro variables `CLOUDINARY_*`).
 3. Usar `DB_SSL=true` si se conecta por el proxy público.
 4. Comandos: build `npm run build`, inicio `npm start`.
 
@@ -430,6 +483,10 @@ Las pruebas de API **necesitan una base de datos separada**: defina `TEST_DATABA
 | Bloqueo temporal tras 5 intentos fallidos | Mejora aprobada tras la Sprint Review del Sprint 1. Frena los intentos de adivinar contraseñas: 5 fallos en 15 minutos bloquean la cuenta durante 15 minutos. |
 | Historial de cambios de estado con motivo | Mejora aprobada: cada activación o desactivación debe tener responsable y razón, para que se pueda rastrear. |
 | Carga de la carta del restaurante en el seed | Los platos y precios siguen la carta del restaurante (`src/scripts/cartaTimboSet2026.ts`); las cantidades de las recetas (`cartaRecipes.ts`) sirven para probar el descuento de inventario. |
+| Fotos de comprobantes en Cloudinary | El disco del servidor en Railway no conserva archivos entre despliegues, así que las fotos se guardan en un servicio externo; en desarrollo, sin credenciales, se guardan en disco local. |
+| Comprobantes que dan entrada de stock | Cada compra queda respaldada con su documento y su foto, y el movimiento de inventario apunta al comprobante, lo que facilita auditar de dónde salió cada entrada. |
+| Costo del plato calculado con la receta y el precio referencial del ingrediente | Permite saber cuánto cuesta preparar cada plato y detectar los de costo alto sin depender de una hoja de cálculo. |
+| Reportes con la hora de Lima | Las ventas por día y por hora deben coincidir con el horario real del restaurante, no con el del servidor. |
 | Rol `cajero` ampliado | Surgió como incidencia en el tablero; hoy atiende delivery y para llevar, registra el pago y consulta los platos vendidos. |
 | Mermas con revisión del administrador | Un plato devuelto no vuelve al stock automáticamente, porque puede estar cocinado: el administrador decide si se recupera o se descarta. |
 | Cancelar devuelve el stock solo si cocina no empezó | Si el plato ya se cocinó, los ingredientes se consumieron, así que se registra como merma y no como devolución. |
@@ -467,12 +524,16 @@ Las pruebas de API **necesitan una base de datos separada**: defina `TEST_DATABA
 2. Como `mesero`, unir dos mesas con pedido y volver a separarlas.
 3. Registrar la devolución de un plato y, como `admin`, revisar la merma generada (recuperar o descartar).
 4. Como `admin`, inhabilitar una mesa con motivo, consultar el historial de pedidos y los platos vendidos por rango de fechas.
+5. Como `admin`, registrar un comprobante de compra (factura o boleta) con su foto y verificar que cada ingrediente recibió su entrada de stock y que el movimiento muestra el comprobante.
+6. Revisar el costo de preparación y la ganancia por plato, y las estadísticas de ventas por día, hora y modalidad.
 
 ## Pendiente y limitaciones
 
 - Las historias del Sprint 2 están implementadas y cubiertas por pruebas; su validación final contra los criterios de aceptación y la Definition of Done queda registrada en Trello.
 - Las funcionalidades posteriores al backlog inicial (delivery, para llevar, unir mesas, notificaciones, historiales y mermas) deben quedar registradas como historias de usuario en el Product Backlog.
 - El correo de verificación solo se envía si están configuradas las credenciales de Brevo; en una instalación local sin ellas, esa parte no funciona.
+- Las fotos de comprobantes se guardan en la nube solo si están configuradas las credenciales de Cloudinary; sin ellas, quedan en el disco local del servidor.
+- El costo de los platos depende del precio referencial de cada ingrediente: si un ingrediente no tiene precio, el costo del plato queda incompleto.
 - Las pruebas de API requieren una base de datos de prueba separada configurada en `.env.test`.
 
 ## Equipo
@@ -483,5 +544,4 @@ Las pruebas de API **necesitan una base de datos separada**: defina `TEST_DATABA
 | Alessandro Del Piero Chavarria Medina | Scrum Master / Developer | Facilitación de Scrum, seguimiento del tablero y README |
 | Isai Kaleb Arellano Koo | Developer | Desarrollo del backend y del frontend (código y base de datos) |
 | Paul Marcelo Challco Peña | Integrator / UX-UI | Informe técnico y documentación |
-| Victor Samir Huallpa Alvites | Developer | Pruebas del Sprint 2 y apoyo en desarrollo a Isai y a Mateo |
-
+| Victor Samir Huallpa Alvites | Developer | Pruebas de los Sprints 2 y 3 y apoyo en desarrollo a Isai y a Mateo |
