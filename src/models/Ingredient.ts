@@ -6,7 +6,7 @@ import {
   CreationOptional,
 } from "sequelize";
 import { sequelize } from "../config/database";
-import type { MeasurementUnit } from "../types/enums";
+import type { MeasurementUnit, PriceUnit } from "../types/enums";
 
 export class Ingredient extends Model<
   InferAttributes<Ingredient>,
@@ -15,6 +15,8 @@ export class Ingredient extends Model<
   declare id: CreationOptional<number>;
   declare name: string;
   declare unit: MeasurementUnit;
+  declare estimated_price: CreationOptional<number>;
+  declare price_unit: CreationOptional<PriceUnit>;
   declare stock_current: CreationOptional<number>;
   declare stock_minimum: CreationOptional<number>;
   declare is_active: CreationOptional<boolean>;
@@ -37,6 +39,16 @@ Ingredient.init(
     unit: {
       type: DataTypes.ENUM("kg", "g", "lt", "ml", "unidad"),
       allowNull: false,
+    },
+    estimated_price: {
+      type: DataTypes.DECIMAL(12, 4),
+      allowNull: false,
+      defaultValue: 0,
+    },
+    price_unit: {
+      type: DataTypes.STRING(10),
+      allowNull: false,
+      defaultValue: "kg",
     },
     stock_current: {
       type: DataTypes.DECIMAL(12, 3),

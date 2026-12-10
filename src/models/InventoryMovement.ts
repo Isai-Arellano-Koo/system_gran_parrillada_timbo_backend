@@ -17,8 +17,10 @@ export class InventoryMovement extends Model<
   declare ingredient_id: ForeignKey<number>;
   declare type: InventoryMovementType;
   declare quantity: number;
+  declare unit_price: CreationOptional<number | null>;
   declare reason: CreationOptional<string | null>;
   declare order_id: CreationOptional<number | null>;
+  declare purchase_receipt_id: CreationOptional<number | null>;
   declare user_id: ForeignKey<number>;
   declare merma_review: CreationOptional<string | null>;
   declare reviewed_by: CreationOptional<ForeignKey<number> | null>;
@@ -52,11 +54,19 @@ InventoryMovement.init(
       type: DataTypes.DECIMAL(12, 3),
       allowNull: false,
     },
+    unit_price: {
+      type: DataTypes.DECIMAL(12, 4),
+      allowNull: true,
+    },
     reason: {
       type: DataTypes.STRING(255),
       allowNull: true,
     },
     order_id: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+    },
+    purchase_receipt_id: {
       type: DataTypes.INTEGER,
       allowNull: true,
     },

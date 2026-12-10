@@ -13,6 +13,9 @@ import { sequelize } from "../config/database";
 import "../models";
 import { CARTA_CATEGORIES, CARTA_DISHES } from "./cartaTimboSet2026";
 import { CARTA_INGREDIENTS, CARTA_RECIPES } from "./cartaRecipes";
+import { ESTIMATED_PRICES } from "../helpers/estimatedPrices";
+import { defaultPriceUnit } from "../helpers/units";
+import { ensureCostColumns } from "../helpers/applyEstimatedPrices";
 
 const shouldReset =
   process.argv.includes("--reset") || process.env.RESET_DB === "true";
@@ -21,6 +24,7 @@ const run = async () => {
   try {
     await sequelize.authenticate();
     await sequelize.sync({ force: shouldReset });
+    await ensureCostColumns();
     if (shouldReset) {
       console.log("Base de datos vaciada y tablas recreadas.");
     }
@@ -140,16 +144,22 @@ const run = async () => {
       `Carta: ${createdDishes} platos nuevos, ${updatedDishes} actualizados.`
     );
 
+    const estimatedByName = new Map(
+      ESTIMATED_PRICES.map((row) => [row.name.trim().toLowerCase(), row])
+    );
     const ingredientByName = new Map<string, Ingredient>();
     const keepIngredientNames = new Set(CARTA_INGREDIENTS.map((item) => item.name));
     for (const item of CARTA_INGREDIENTS) {
       const minimum =
         item.unit === "unidad" ? 12 : item.unit === "kg" || item.unit === "lt" ? 2 : 400;
+      const estimated = estimatedByName.get(item.name.trim().toLowerCase());
       const [ingredient] = await Ingredient.findOrCreate({
         where: { name: item.name },
         defaults: {
           name: item.name,
           unit: item.unit,
+          estimated_price: estimated?.price ?? 0,
+          price_unit: estimated?.unit ?? defaultPriceUnit(item.unit),
           stock_current: 0,
           stock_minimum: minimum,
           is_active: true,
@@ -158,6 +168,12 @@ const run = async () => {
       ingredient.unit = item.unit;
       ingredient.stock_minimum = minimum;
       ingredient.is_active = true;
+      if (estimated) {
+        ingredient.estimated_price = estimated.price;
+        ingredient.price_unit = estimated.unit;
+      } else {
+        ingredient.price_unit = defaultPriceUnit(item.unit);
+      }
       await ingredient.save();
       ingredientByName.set(item.name, ingredient);
     }
@@ -198,6 +214,7 @@ const run = async () => {
         ingredient_id: ingredient.id,
         type: "entrada",
         quantity,
+        unit_price: Number(ingredient.estimated_price) || null,
         reason: STOCK_REASON,
         user_id: admin.id,
         order_id: null,

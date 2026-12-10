@@ -62,6 +62,33 @@ export const connectDatabase = async () => {
   await ensureEnumValue("users", "role", "cajero");
   await ensureEnumValue("orders", "status", "cerrado");
   await sequelize.query(
+    `ALTER TABLE users ADD COLUMN IF NOT EXISTS username VARCHAR(60)`
+  );
+  await sequelize.query(`
+    UPDATE users
+    SET username = lower(split_part(email, '@', 1))
+    WHERE username IS NULL AND email IS NOT NULL AND email <> ''
+  `);
+  await sequelize.query(`
+    UPDATE users AS u
+    SET username = u.username || u.id::text
+    WHERE u.username IS NOT NULL
+      AND EXISTS (
+        SELECT 1
+        FROM users AS other
+        WHERE other.username = u.username
+          AND other.id < u.id
+      )
+  `);
+  await sequelize.query(`
+    CREATE UNIQUE INDEX IF NOT EXISTS users_username_unique
+    ON users (username)
+    WHERE username IS NOT NULL
+  `);
+  await sequelize.query(
+    `ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT true`
+  );
+  await sequelize.query(
     `ALTER TABLE orders ADD COLUMN IF NOT EXISTS closed_at TIMESTAMP WITH TIME ZONE`
   );
   await sequelize.query(
@@ -241,6 +268,17 @@ export const connectDatabase = async () => {
     WHERE order_detail_id IS NOT NULL
   `);
   await sequelize.query(`
+    CREATE TABLE IF NOT EXISTS kitchen_ticket_status_changes (
+      id SERIAL PRIMARY KEY,
+      kitchen_ticket_id INTEGER NOT NULL REFERENCES kitchen_tickets(id) ON DELETE CASCADE,
+      previous_status VARCHAR(32) NOT NULL,
+      new_status VARCHAR(32) NOT NULL,
+      changed_by INTEGER NOT NULL REFERENCES users(id),
+      created_at TIMESTAMP WITH TIME ZONE,
+      updated_at TIMESTAMP WITH TIME ZONE
+    )
+  `);
+  await sequelize.query(`
     UPDATE order_details d
     SET sent_to_kitchen = true
     FROM orders o
@@ -249,9 +287,6 @@ export const connectDatabase = async () => {
       AND o.status IN ('confirmado', 'cerrado', 'cancelado')
   `);
 
-  await sequelize.query(
-    `ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT true`
-  );
   await sequelize.query(
     `ALTER TABLE email_verifications ADD COLUMN IF NOT EXISTS purpose VARCHAR(32) NOT NULL DEFAULT 'confirm-email'`
   );
@@ -279,6 +314,25 @@ export const connectDatabase = async () => {
     `ALTER TABLE dishes DROP CONSTRAINT IF EXISTS dishes_name_key`
   );
   await sequelize.query(`
+    CREATE UNIQUE INDEX IF NOT EXISTS dishes_name_presentation_unique
+    ON dishes (name, presentation)
+  `);
+
+  const { ensureCostColumns, applyEstimatedPrices } = await import(
+    "../helpers/applyEstimatedPrices.js"
+  );
+  await ensureCostColumns();
+
+  const { ensurePurchaseTables } = await import(
+    "../helpers/ensurePurchaseTables.js"
+  );
+  await ensurePurchaseTables();
+
+  const { relinkCartaCatalog } = await import("../helpers/relinkCartaCatalog.js");
+  await relinkCartaCatalog();
+  await applyEstimatedPrices();
+
+  await sequelize.query(`
     DO $$ BEGIN
       IF NOT EXISTS (
         SELECT 1 FROM dishes WHERE category_id IS NULL
@@ -291,10 +345,6 @@ export const connectDatabase = async () => {
       WHEN duplicate_object THEN NULL;
       WHEN undefined_table THEN NULL;
     END $$
-  `);
-  await sequelize.query(`
-    CREATE UNIQUE INDEX IF NOT EXISTS dishes_name_presentation_unique
-    ON dishes (name, presentation)
   `);
 
   await rewriteOrderCodes();

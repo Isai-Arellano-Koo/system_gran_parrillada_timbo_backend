@@ -14,7 +14,9 @@ import {
   User,
 } from "../../models";
 import {
+  listTablesController,
   mergeIntoGroup,
+  splitWaiterJoinedTables,
   tableIdsInSameGroup,
   ungroupTablesController,
 } from "./tables.controller";
@@ -58,8 +60,15 @@ const parseDay = (value?: string) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
     throw new AppError("La fecha debe tener el formato AAAA-MM-DD", 400);
   }
-  const start = new Date(`${raw}T00:00:00-05:00`);
-  if (Number.isNaN(start.getTime())) throw new AppError("Fecha no válida", 400);
+  const [year, month, day] = raw.split("-").map(Number);
+  const probe = new Date(Date.UTC(year, month - 1, day));
+  if (
+    probe.getUTCFullYear() !== year ||
+    probe.getUTCMonth() !== month - 1 ||
+    probe.getUTCDate() !== day
+  ) {
+    throw new AppError("Fecha no válida", 400);
+  }
   return raw;
 };
 
@@ -365,6 +374,32 @@ const applyCancelStock = async (
   const { kitchenStatus, orderId, userId, reason, t } = options;
   if (!kitchenStatus || kitchenStatus === "entregado") return "none";
 
+  if (kitchenStatus === "pendiente") {
+    for (const [, item] of required) {
+      if (item.needed <= 0) continue;
+      const ingredient = await Ingredient.findByPk(item.ingredient.id, {
+        transaction: t,
+        lock: t.LOCK.UPDATE,
+      });
+      if (!ingredient) continue;
+      ingredient.stock_current =
+        Number(ingredient.stock_current) + Number(item.needed);
+      await ingredient.save({ transaction: t });
+      await InventoryMovement.create(
+        {
+          ingredient_id: ingredient.id,
+          type: "devolucion",
+          quantity: Number(item.needed),
+          reason: `Devolución por cancelación: ${reason}`,
+          order_id: orderId,
+          user_id: userId,
+        },
+        { transaction: t }
+      );
+    }
+    return "devolucion";
+  }
+
   for (const [, item] of required) {
     if (item.needed <= 0) continue;
     await InventoryMovement.create(
@@ -489,8 +524,11 @@ export const openOrderController = async (
     return finishOrder(orderId);
   }
 
-  if (role !== "admin" && role !== "mesero") {
-    throw new AppError("Solo el mesero o el administrador abre un pedido de mesa", 403);
+  if (role !== "admin" && role !== "mesero" && role !== "cajero") {
+    throw new AppError(
+      "Solo el mesero, el cajero o el administrador abre un pedido de mesa",
+      403
+    );
   }
 
   const tableId = Number(data.table_id);
@@ -556,7 +594,7 @@ export const joinTablesController = async (
   if (!fromId || !toId) throw new AppError("Elige dos mesas para unirlas");
   if (fromId === toId) throw new AppError("Arrastra una mesa sobre otra distinta");
 
-  const orderId = await sequelize.transaction(async (t) => {
+  await sequelize.transaction(async (t) => {
     const firstId = Math.min(fromId, toId);
     const secondId = Math.max(fromId, toId);
     const first = await Table.findByPk(firstId, {
@@ -580,37 +618,10 @@ export const joinTablesController = async (
     }
 
     await mergeIntoGroup([fromId, toId], userId, role, t);
-    const memberIds = await tableIdsInSameGroup(fromId, t);
-    const host =
-      first.number <= second.number ? first : second;
-    const groupedTables = await Table.findAll({
-      where: {
-        id: { [Op.in]: memberIds.length ? memberIds : [fromId, toId] },
-      },
-      attributes: ["number"],
-      transaction: t,
-    });
-    const order = await Order.create(
-      {
-        code: await generateTableOrderCode(
-          groupedTables.map((row) => row.number),
-          t
-        ),
-        modality: "mesa",
-        table_id: host.id,
-        waiter_id: userId,
-        status: "en_edicion",
-        total: 0,
-      },
-      { transaction: t }
-    );
-    for (const id of memberIds.length ? memberIds : [fromId, toId]) {
-      await linkTableToOrder(order.id, id, t);
-    }
-    return order.id;
   });
 
-  return finishOrder(orderId, ["tables"]);
+  publishLive("tables", "orders");
+  return listTablesController(role === "admin" ? "admin" : undefined, userId);
 };
 
 export const splitTableController = async (
@@ -1213,6 +1224,18 @@ export const cancelOrderController = async (
       },
       { transaction: t }
     );
+
+    if (!isOffsiteModality(order.modality)) {
+      const links = await OrderTable.findAll({
+        where: { order_id: orderId },
+        transaction: t,
+      });
+      await splitWaiterJoinedTables(
+        [...links.map((row) => row.table_id), Number(order.table_id || 0)],
+        userId,
+        t
+      );
+    }
   });
 
   return finishOrder(orderId, ["kitchen", "inventory", "tables"]);
@@ -1299,31 +1322,49 @@ export const returnOrderDetailController = async (
   return finishOrder(orderId, ["kitchen", "inventory"]);
 };
 
-export const closeOrderController = async (orderId: number) => {
-  const order = await Order.findByPk(orderId);
-  if (!order) throw new AppError("Pedido no encontrado", 404);
-  if (order.status !== "confirmado") {
-    throw new AppError(
-      isOffsiteModality(order.modality)
-        ? "Solo se cierra un pedido confirmado"
-        : "Solo se libera una mesa con pedido confirmado"
-    );
-  }
-  const pending = await OrderDetail.count({
-    where: { order_id: orderId, sent_to_kitchen: false },
+export const closeOrderController = async (orderId: number, userId: number) => {
+  await sequelize.transaction(async (t) => {
+    const order = await Order.findByPk(orderId, {
+      transaction: t,
+      lock: t.LOCK.UPDATE,
+    });
+    if (!order) throw new AppError("Pedido no encontrado", 404);
+    if (order.status !== "confirmado") {
+      throw new AppError(
+        isOffsiteModality(order.modality)
+          ? "Solo se cierra un pedido confirmado"
+          : "Solo se libera una mesa con pedido confirmado"
+      );
+    }
+    const pending = await OrderDetail.count({
+      where: { order_id: orderId, sent_to_kitchen: false },
+      transaction: t,
+    });
+    if (pending > 0) {
+      throw new AppError("Hay platos nuevos sin enviar a cocina");
+    }
+    if (dueAmount(order) > 0.009) {
+      throw new AppError(
+        isOffsiteModality(order.modality)
+          ? "El pedido tiene un saldo pendiente"
+          : "La mesa tiene un saldo pendiente"
+      );
+    }
+    order.status = "cerrado";
+    order.closed_at = new Date();
+    await order.save({ transaction: t });
+
+    if (!isOffsiteModality(order.modality)) {
+      const links = await OrderTable.findAll({
+        where: { order_id: orderId },
+        transaction: t,
+      });
+      await splitWaiterJoinedTables(
+        [...links.map((row) => row.table_id), Number(order.table_id || 0)],
+        userId,
+        t
+      );
+    }
   });
-  if (pending > 0) {
-    throw new AppError("Hay platos nuevos sin enviar a cocina");
-  }
-  if (dueAmount(order) > 0.009) {
-    throw new AppError(
-      isOffsiteModality(order.modality)
-        ? "El pedido tiene un saldo pendiente"
-        : "La mesa tiene un saldo pendiente"
-    );
-  }
-  order.status = "cerrado";
-  order.closed_at = new Date();
-  await order.save();
   return finishOrder(orderId, ["tables", "kitchen"]);
 };

@@ -8,6 +8,8 @@ import kitchenRoutes from "./kitchenRoutes/kitchen.routes";
 import notificationRoutes from "./notificationRoutes/notification.routes";
 import liveRoutes from "./liveRoutes/live.routes";
 import userRoutes from "./userRoutes/user.routes";
+import reportsRoutes from "./reportsRoutes/reports.routes";
+import purchasesRoutes from "./purchasesRoutes/purchases.routes";
 
 const router = Router();
 // Cada módulo cuelga de /api/...
@@ -21,5 +23,7 @@ router.use("/api/kitchen", kitchenRoutes);
 router.use("/api/notifications", notificationRoutes);
 router.use("/api/live", liveRoutes);
 router.use("/api/users", userRoutes);
+router.use("/api/reports", reportsRoutes);
+router.use("/api/purchases", purchasesRoutes);
 
 export default router;

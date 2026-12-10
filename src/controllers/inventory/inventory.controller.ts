@@ -1,5 +1,12 @@
-import { Ingredient, InventoryMovement, Order, Table, User } from "../../models";
-import { Op } from "sequelize";
+import {
+  Ingredient,
+  InventoryMovement,
+  Order,
+  PurchaseReceipt,
+  Table,
+  User,
+} from "../../models";
+import { Op, Transaction } from "sequelize";
 import { sequelize } from "../../config/database";
 import { AppError } from "../../middlewares/errorHandler";
 import { publishLive } from "../../live/hub";
@@ -8,12 +15,14 @@ import { INVENTORY_MOVEMENT_TYPES } from "../../types/enums";
 type StockEntryInput = {
   ingredient_id?: number;
   quantity?: number;
+  unit_price?: number | null;
   reason?: string;
 };
 
-export const registerStockEntryController = async (
-  data: StockEntryInput,
-  userId: number
+export const applyStockEntry = async (
+  data: StockEntryInput & { purchase_receipt_id?: number | null },
+  userId: number,
+  t: Transaction
 ) => {
   const ingredientId = Number(data.ingredient_id);
   const quantity = Number(data.quantity);
@@ -24,36 +33,53 @@ export const registerStockEntryController = async (
     throw new AppError("La cantidad debe ser mayor que cero");
   }
 
-  return sequelize.transaction(async (t) => {
-    // Bloqueamos la fila para que dos entradas no pisen el stock
-    const ingredient = await Ingredient.findByPk(ingredientId, {
-      transaction: t,
-      lock: t.LOCK.UPDATE,
-    });
-    if (!ingredient) throw new AppError("Ingrediente no encontrado", 404);
-
-    const current = Number(ingredient.stock_current);
-    ingredient.stock_current = current + quantity;
-    await ingredient.save({ transaction: t });
-
-    const movement = await InventoryMovement.create(
-      {
-        ingredient_id: ingredientId,
-        type: "entrada",
-        quantity,
-        reason,
-        user_id: userId,
-        order_id: null,
-      },
-      { transaction: t }
-    );
-
-    publishLive("inventory");
-    return {
-      ingredient,
-      movement,
-    };
+  const ingredient = await Ingredient.findByPk(ingredientId, {
+    transaction: t,
+    lock: t.LOCK.UPDATE,
   });
+  if (!ingredient) throw new AppError("Ingrediente no encontrado", 404);
+  if (!ingredient.is_active) {
+    throw new AppError(`El ingrediente "${ingredient.name}" está inactivo`);
+  }
+
+  const current = Number(ingredient.stock_current);
+  ingredient.stock_current = current + quantity;
+  await ingredient.save({ transaction: t });
+
+  const givenPrice = Number(data.unit_price);
+  const unitPrice =
+    Number.isFinite(givenPrice) && givenPrice > 0
+      ? givenPrice
+      : Number(ingredient.estimated_price) > 0
+        ? Number(ingredient.estimated_price)
+        : null;
+
+  const movement = await InventoryMovement.create(
+    {
+      ingredient_id: ingredientId,
+      type: "entrada",
+      quantity,
+      unit_price: unitPrice,
+      reason,
+      user_id: userId,
+      order_id: null,
+      purchase_receipt_id: data.purchase_receipt_id || null,
+    },
+    { transaction: t }
+  );
+
+  return { ingredient, movement };
+};
+
+export const registerStockEntryController = async (
+  data: StockEntryInput,
+  userId: number
+) => {
+  const result = await sequelize.transaction(async (t) =>
+    applyStockEntry(data, userId, t)
+  );
+  publishLive("inventory");
+  return result;
 };
 
 export const adjustStockController = async (
@@ -138,10 +164,14 @@ export const listMovementsController = async (filters: {
     where.created_at = createdAt;
   }
 
-  return InventoryMovement.findAll({
+  const rows = await InventoryMovement.findAll({
     where,
     include: [
-      { model: Ingredient, as: "ingredient", attributes: ["id", "name", "unit"] },
+      {
+        model: Ingredient,
+        as: "ingredient",
+        attributes: ["id", "name", "unit", "price_unit", "estimated_price"],
+      },
       { model: User, as: "user", attributes: ["id", "name", "email"] },
       {
         model: Order,
@@ -149,8 +179,36 @@ export const listMovementsController = async (filters: {
         attributes: ["id", "code", "table_id"],
         include: [{ model: Table, as: "table", attributes: ["id", "number"] }],
       },
+      {
+        model: PurchaseReceipt,
+        as: "purchase_receipt",
+        attributes: [
+          "id",
+          "type",
+          "document_number",
+          "supplier_name",
+          "ruc",
+          "issued_at",
+          "total",
+          "image_path",
+        ],
+      },
     ],
     order: [["created_at", "DESC"]],
+  });
+
+  return rows.map((row) => {
+    const json = row.toJSON() as Record<string, unknown> & {
+      purchase_receipt?: Record<string, unknown> & { image_path?: string | null };
+    };
+    if (json.purchase_receipt) {
+      const { image_path, ...receipt } = json.purchase_receipt;
+      json.purchase_receipt = {
+        ...receipt,
+        has_image: Boolean(image_path),
+      };
+    }
+    return json;
   });
 };
 

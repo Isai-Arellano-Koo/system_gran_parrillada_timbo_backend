@@ -13,13 +13,26 @@ import {
   MEASUREMENT_UNITS,
   type MeasurementUnit,
 } from "../../types/enums";
+import { defaultPriceUnit, isPriceUnit } from "../../helpers/units";
+import type { PriceUnit } from "../../types/enums";
 
 type IngredientInput = {
   name?: string;
   unit?: MeasurementUnit;
+  estimated_price?: number;
+  price_unit?: PriceUnit;
   stock_minimum?: number;
   stock_current?: unknown;
   is_active?: boolean;
+};
+
+const parseEstimatedPrice = (value: unknown) => {
+  if (value === undefined || value === null || value === "") return undefined;
+  const amount = Number(value);
+  if (!Number.isFinite(amount) || amount < 0) {
+    throw new AppError("El precio estimado no es válido");
+  }
+  return amount;
 };
 
 const rejectDirectStockEdit = (data: IngredientInput) => {
@@ -170,6 +183,10 @@ export const createIngredientController = async (data: IngredientInput) => {
   const created = await Ingredient.create({
     name,
     unit: data.unit,
+    estimated_price: parseEstimatedPrice(data.estimated_price) ?? 0,
+    price_unit: data.price_unit && isPriceUnit(data.price_unit)
+      ? data.price_unit
+      : defaultPriceUnit(data.unit),
     stock_minimum: parseStockMinimum(data.stock_minimum ?? 0),
     is_active: data.is_active ?? true,
   });
@@ -204,6 +221,17 @@ export const updateIngredientController = async (
       throw new AppError("La unidad de medida es inválida");
     }
     ingredient.unit = data.unit;
+  }
+
+  if (data.estimated_price !== undefined) {
+    ingredient.estimated_price = parseEstimatedPrice(data.estimated_price) ?? 0;
+  }
+
+  if (data.price_unit !== undefined) {
+    if (!isPriceUnit(data.price_unit)) {
+      throw new AppError("La unidad comparable del precio no es válida");
+    }
+    ingredient.price_unit = data.price_unit;
   }
 
   if (data.stock_minimum !== undefined) {
