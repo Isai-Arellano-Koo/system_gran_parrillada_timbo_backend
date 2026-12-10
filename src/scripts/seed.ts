@@ -51,6 +51,13 @@ const run = async () => {
         password: "cocinero123",
         role: "cocinero" as const,
       },
+      {
+        name: "Cajero Demo",
+        username: "cajero_demo",
+        email: "cajero@timbo.com",
+        password: "cajero123",
+        role: "cajero" as const,
+      },
     ];
 
     for (const item of users) {
